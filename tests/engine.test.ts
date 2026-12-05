@@ -4,7 +4,7 @@ import { initialState, publicState,dayOf, rollover,grant,makePartner } from '../
 import { execute } from '../server/engine';
 import { SPECIES,EVOLUTIONS,WORDS,wildPool,captureChance,damage,wordBank,wordsFor,sameLineage } from '../server/game-data';
 import { REGIONS } from '../content/world';
-import {NPC_GIFTS} from '../content/packs';
+import {NPC_GIFTS,PACKS,wildEncounterOptions} from '../content/packs';
 import {recordFirst,makeQuestion} from '../server/quiz';
 import type { GameState,Role } from '../src/game/types';
 const rt={now:new Date('2026-10-18T10:00:00Z'),uuid:randomUUID,random:()=>0.3};
@@ -18,6 +18,39 @@ describe('content coverage',()=>{
    const reachable=new Set([...REGIONS.flatMap(r=>wildPool(r.id).map(p=>p.id)),...REGIONS.map(r=>r.gift),1,4,7,25]);
    for(let i=0;i<5;i++)for(const e of EVOLUTIONS)if(reachable.has(e.from)&&e.level<=50)reachable.add(e.to);
    expect(SPECIES.filter(p=>!reachable.has(p.id))).toEqual([]);
+ });
+});
+describe('草丛图鉴收集',()=>{
+ const local=PACKS[0].encounters['home-meadow'];
+ const wild=[...new Set(Object.values(PACKS[0].encounters).flat())];
+ it('keeps the starter excluded after evolution and distinguishes region completion from daily exhaustion',()=>{
+   let s=act(initialState([],rt.now),'starter',{speciesId:1}).state;
+   s.partners[0].level=20;
+   s=act(s,'evolve',{partnerId:s.team[0],speciesId:2}).state;
+   const missing=local.filter(id=>id!==1);
+   expect(wildEncounterOptions('home-meadow',s.caught).candidates).toEqual(missing);
+   expect(wildEncounterOptions('home-meadow',s.caught,missing).reason).toContain('今天都见过');
+   s.caught.push(...missing);
+   expect(()=>act(s,'encounter')).toThrow('已经收齐');
+   expect(wildEncounterOptions('blue-river',s.caught).candidates.length).toBeGreaterThan(0);
+ });
+ it('unlocks local repeats on catching the final wild species and still excludes encounters from today',()=>{
+   let s=started();
+   const last=local.at(-1)!;
+   s.caught=wild.filter(id=>id!==last);
+   s.seen=[...wild];
+   s=act(s,'encounter').state;
+   expect(s.battle!.enemy).toBe(last);
+   s=act(s,'battle.catch').state;
+   const q=s.question!;
+   s=act(s,'answer',{questionId:q.id,optionId:q.correctOptionId},'child',{...rt,random:()=>0}).state;
+   expect(s.battle!.status).toBe('caught');
+   expect(s.caught).toContain(last);
+   expect(wildEncounterOptions('home-meadow',s.caught,s.daily.wildSpecies).candidates).toEqual(local.filter(id=>id!==last));
+   s=act(s,'battle.leave').state;
+   s=act(s,'encounter').state;
+   expect(s.caught).toContain(s.battle!.enemy);
+   expect(s.battle!.enemy).not.toBe(last);
  });
 });
 describe('questions and rewards',()=>{

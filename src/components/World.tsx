@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type Phaser from 'phaser';
 import {ArrowUp,ArrowDown,ArrowLeft,ArrowRight,MessageCircle,Shield,MapPin} from 'lucide-react';
-import {REGIONS,remainingWildSpecies} from '../../content/packs';
+import {REGIONS,wildEncounterOptions} from '../../content/packs';
 import {COLS,ROWS,TILE,mapOf,placedNpcs,isGrass,isWalkable} from '../../content/geometry';
 import type {Npc,PublicState} from '../game/types';
 import Dialog from './Dialog';
@@ -18,8 +18,8 @@ export default function World(props:Props){
   const region=REGIONS.find(r=>r.id===props.state.position.regionId)!;
   const map=mapOf(region.id),discovery=map.discoveries.find(d=>d.id===discoveryId);
   const dailySeen=props.state.daily.date===props.state.today?props.state.daily.wildSpecies:undefined;
-  const exhausted=!remainingWildSpecies(region.id,dailySeen).length;
-  const alternative=exhausted&&REGIONS.find(r=>props.state.adventureAccess?.[r.id]?.regionOpen&&remainingWildSpecies(r.id,dailySeen).length);
+  const {reason:exhaustedReason}=wildEncounterOptions(region.id,props.state.caught,dailySeen);
+  const alternative=exhaustedReason&&REGIONS.find(r=>props.state.adventureAccess?.[r.id]?.regionOpen&&wildEncounterOptions(r.id,props.state.caught,dailySeen).candidates.length);
   const lead=props.state.partners.find(p=>p.id===props.state.team[0]);
   useEffect(()=>{
     let game:Phaser.Game|undefined,disposed=false;let observer:ResizeObserver|undefined;
@@ -159,7 +159,7 @@ export default function World(props:Props){
               await latest.current.run('world.position',{regionId:next.id,x:point[0],y:point[1]});return;
             }
           }
-          if(isGrass(this.tx,this.ty,region.id)&&state.canBattle&&state.encounterRemaining>0&&remainingWildSpecies(region.id,state.daily.date===state.today?state.daily.wildSpecies:undefined).length>0&&time-this.lastEncounter>10000&&Math.random()<.11){
+          if(isGrass(this.tx,this.ty,region.id)&&state.canBattle&&state.encounterRemaining>0&&wildEncounterOptions(region.id,state.caught,state.daily.date===state.today?state.daily.wildSpecies:undefined).candidates.length>0&&time-this.lastEncounter>10000&&Math.random()<.11){
             this.lastEncounter=time;if(await this.save())await latest.current.run('encounter');
           }
         }
@@ -173,7 +173,7 @@ export default function World(props:Props){
   return <div className="world-wrap">
     <div className="map-label"><MapPin size={14}/><span>{region.name}</span><small>{region.subtitle}</small></div>
     <div className="gym-status" role="status">{exitHint||props.state.adventureAccess?.[region.id]?.gymReason||'今日道馆剩余 '+props.state.gymRemaining+' 次'}</div>
-    {exhausted&&<div className="wild-exhausted" role="status">这片草丛的宝可梦今天都见过啦 · 剩余 {props.state.encounterRemaining} 次{alternative&&props.state.encounterRemaining>0?'，可以去'+alternative.name+'继续探索。':''}</div>}
+    {exhaustedReason&&<div className="wild-exhausted" role="status">{exhaustedReason} · 剩余 {props.state.encounterRemaining} 次{alternative&&props.state.encounterRemaining>0?'，可以去'+alternative.name+'继续探索。':''}</div>}
     {gymConfirm&&<div className="modal-scrim"><section className="dialog" role="dialog" aria-modal="true" aria-label="道馆挑战确认"><h2>{region.leader}的道馆</h2><p>{props.state.adventureAccess?.[region.id]?.gymReason||('今天还可挑战 '+props.state.gymRemaining+' 次，失败或退出也计次。准备好了吗？')}</p><button className="primary" disabled={props.busy||!props.state.adventureAccess?.[region.id]?.gymAvailable} onClick={async()=>{setGymConfirm(false);await props.run('gym.start');}}>开始挑战</button><button onClick={()=>setGymConfirm(false)}>再准备一下</button></section></div>}
     <LocalMap regionId={region.id} x={cursor.regionId===region.id?cursor.x:props.state.position.x} y={cursor.regionId===region.id?cursor.y:props.state.position.y} discoveries={props.state.discoveries??[]}/>
     {discovery&&<Dialog title={discovery.name} onClose={()=>setDiscoveryId('')}><span className="eyebrow">关都发现 · 已收集</span><p>{discovery.description}</p><Pronunciation word={discovery.word}><span>{discovery.word}</span></Pronunciation><p>本区发现 {map.discoveries.filter(d=>props.state.discoveries?.includes(d.id)).length} / 3</p><button className="primary" onClick={()=>setDiscoveryId('')}>继续探索</button></Dialog>}
