@@ -75,7 +75,9 @@ try{
  await child.setViewportSize({width:768,height:1024});await child.goto(base+'?role=child#/partners');
  await checkBoxEvolution(child,row,true);
  await child.evaluate(()=>{window.__controls.prepare('forest');const row=window.__controls.get();row.state.daily.wildSpecies=[13,32,50,69,86,102,114,125,138];row.state.daily.encounters=9;localStorage.setItem('controls-fixture',JSON.stringify(row));});
- await child.goto(base+'?role=child&scenario=exhausted#/adventure');await child.locator('canvas[aria-label="浅红秘林地图就绪"]').waitFor();await expect(child.locator('.wild-exhausted')).toContainText(/剩余 3 次.*可以去/);
+ await child.goto(base+'?role=child&scenario=exhausted#/adventure');await child.locator('canvas[aria-label="浅红秘林地图就绪"]').waitFor();await expect(child.locator('.wild-exhausted')).toContainText(/今天都见过.*剩余 3 次.*可以去/);
+ await child.evaluate(()=>{const row=window.__controls.get();row.state.caught.push(...row.state.daily.wildSpecies);localStorage.setItem('controls-fixture',JSON.stringify(row));});
+ await child.reload();await expect(child.locator('.wild-exhausted')).toContainText(/已经收齐.*剩余 3 次.*可以去/);
  pass('Tablet keyboard and turn input reaches Koga, duplicate partner search and replacement select the correct ID, and lost evolution response retries once.');
  assert.deepEqual(errors,[]);
 }finally{await writeFile('artifacts/parent-controls-ui-'+(useWebkit?'webkit':'chrome')+'.json',JSON.stringify({checks,errors},null,2));await browser.close();}
