@@ -237,3 +237,83 @@ describe('daily wild species',()=>{
    expect(tomorrow.state!.daily.encounters).toBe(1);
  });
 });
+
+describe('daily child screen time',()=>{
+ function clock(db:Store,start=rt.now){
+   const session=randomUUID();
+   const send=(seconds:number,type:string,payload:Record<string,unknown>={},role='child',id=session,operationId=randomUUID())=>
+     gameCommand({type,payload,sessionId:id,operationId},role,db,{...rt,now:new Date(+start+seconds*1000)});
+   const pulse=(t:number,id=session,visible=true)=>send(t,'time.sync',{visible},'child',id);
+   return {session,send,pulse};
+ }
+ it('merges two devices, pauses in background and caps missing disconnects at lease expiry',async()=>{
+   const db=new Store(),{send,pulse,session}=clock(db),other=randomUUID();
+   await send(0,'parent.settings',{dailyMinutes:1},'parent');
+   await pulse(0);await pulse(8,other);await pulse(15,session,false);
+   expect((await send(20,'state.read')).state?.timeStatus?.usedMs).toBe(20000);
+   await pulse(21,other,false);expect((await send(90,'state.read')).state?.timeStatus?.usedMs).toBe(21000);
+   await pulse(100);expect((await send(200,'state.read')).state?.timeStatus?.usedMs).toBe(46000);
+   expect((await send(200,'practice.start')).ok).toBe(false);
+   await send(200,'parent.settings',{dailyMinutes:0},'parent');await send(250,'parent.settings',{dailyMinutes:1},'parent');
+   expect((await send(250,'state.read')).state?.timeStatus?.remainingMs).toBe(14000);
+   validateSave(db.row.state);
+ });
+ it.each(['practice','battle'])('only finishes the original %s and commits the answer once',async kind=>{
+   const db=new Store(),{send,pulse}=clock(db);
+   await send(0,'parent.settings',{dailyMinutes:1},'parent');await pulse(0);
+   if(kind==='battle')await send(1,'gym.start');else await send(1,'practice.start');
+   for(const t of [15,30,45,60])await pulse(t);
+   expect((await send(60,'state.read')).state?.timeStatus?.mode).toBe('finishing');
+   expect((await send(61,'practice.start')).ok).toBe(false);
+   if(kind==='battle')expect((await send(61,'battle.move',{moveId:db.row.state.partners[0].moves[0]})).ok).toBe(true);
+   const q=db.row.state.question!,answer={questionId:q.id,optionId:q.correctOptionId},op=randomUUID();
+   expect((await send(62,'answer',{...answer,optionId:q.options.find(o=>o.id!==q.correctOptionId)!.id})).state?.timeStatus?.mode).toBe('finishing');
+   expect((await send(63,'answer',answer,'child',undefined,op)).state?.timeStatus?.mode).toBe('rest');
+   const revision=db.row.revision;
+   expect((await send(64,'answer',answer,'child',undefined,op)).ok).toBe(true);expect(db.row.revision).toBe(revision);
+   expect((await send(65,'battle.switch')).ok).toBe(false);
+   const g=randomUUID(),grant={date:db.row.state.daily.date,minutes:5};
+   for(let i=0;i<2;i++)expect((await send(70,'parent.time.grant',grant,'parent',undefined,g)).state?.timeStatus?.extraMinutes).toBe(5);
+ });
+ it('holds the grace deadline through refresh, device changes, and manual lock; local grants do not unlock or cross midnight',async()=>{
+   const db=new Store(),{send,pulse}=clock(db,new Date('2026-11-14T15:55:00Z'));
+   db.row.content_source_family_id='source';db.source.state.settings.dailyMinutes=1;
+   await pulse(0);await send(1,'practice.start');
+   for(const t of [15,30,45,60])await pulse(t);
+   const q=db.row.state.question!;
+   expect((await pulse(175,randomUUID())).state?.timeStatus?.graceMs).toBe(5000);
+   expect((await send(180,'bootstrap')).state?.timeStatus?.mode).toBe('rest');
+   expect((await send(181,'answer',{questionId:q.id,optionId:q.correctOptionId})).ok).toBe(false);
+   db.source.state.settings.childLocked=true;
+   expect((await send(185,'parent.time.grant',{date:'2026-11-14',minutes:2},'parent')).ok).toBe(true);
+   expect((await send(186,'answer')).state?.settings.childLocked).toBe(true);
+   expect(db.source.state.screenTime).toBeUndefined();
+   db.source.state.settings.childLocked=false;
+   const tomorrow=await pulse(300);expect(tomorrow.state?.timeStatus).toMatchObject({mode:'available',usedMs:0,extraMinutes:0,remainingMs:60000});
+   expect(tomorrow.state?.question?.id).toBe(q.id);
+   expect((await send(301,'parent.time.grant',{date:'2026-11-14',minutes:2},'parent')).ok).toBe(false);
+ });
+ it('accepts a position revision across time syncs but rejects it after a game change',async()=>{
+   const db=new Store(),{send,pulse}=clock(db);
+   await send(0,'parent.settings',{dailyMinutes:1},'parent');const expectedRevision=db.row.revision;
+   await pulse(0);await pulse(15);
+   expect((await send(16,'box.create',{expectedRevision,name:'新盒子'})).ok).toBe(true);
+   await pulse(30);expect((await send(31,'box.create',{expectedRevision,name:'旧操作'})).ok).toBe(false);
+   expect((await send(32,'parent.time.grant',{minutes:5,date:'2026-11-14'})).ok).toBe(false);
+ });
+});
+
+it('rolls a continuous foreground session over Shanghai midnight and fences out an older request',async()=>{
+  const db=new Store(),sessionId=randomUUID();
+  const call=(iso:string,type:string,payload:Record<string,unknown>,role='child')=>
+    gameCommand({...cmd(type,payload),sessionId},role,db,{...rt,now:new Date(iso)});
+  const yesterday='2026-11-14T15:59:55Z',today='2026-11-14T16:00:04Z';
+  await call(yesterday,'parent.settings',{dailyMinutes:2},'parent');
+  await call(yesterday,'parent.time.grant',{date:'2026-11-14',minutes:10},'parent');
+  await call(yesterday,'time.sync',{visible:true});
+  const read=await call(today,'state.read',{});
+  expect(read.state?.daily.date).toBe('2026-11-15');
+  expect(read.state?.timeStatus).toMatchObject({usedMs:4000,extraMinutes:0,remainingMs:116000});
+  await call(today,'time.sync',{visible:false});
+  expect((await call(yesterday,'parent.time.grant',{date:'2026-11-14',minutes:1},'parent')).ok).toBe(false);
+});

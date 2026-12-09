@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {Lock,ShieldCheck,Save} from 'lucide-react';
 import type {PublicState} from '../game/types';
+import ScreenTimeControls from './ScreenTimeControls';
 import type {Run} from '../lib';
 
 export default function ParentControls({state,run,busy}:{state:PublicState;run:Run;busy:boolean}){
@@ -11,6 +12,7 @@ export default function ParentControls({state,run,busy}:{state:PublicState;run:R
   return <section className="admin-panel parent-controls" aria-label="儿童端与道馆控制">
     <h2><ShieldCheck size={21}/> 冒险节奏</h2>
     <label className="toggle-row"><span><Lock size={17}/> 锁定儿童端<small>{state.settings.childLocked?'儿童端已暂停，关闭开关后可继续':'开启后暂停整个儿童端，保留当前题目与战斗'}</small></span><input type="checkbox" checked={state.settings.childLocked??false} disabled={busy||readOnly} onChange={e=>void run('parent.settings',{childLocked:e.target.checked})}/></label>
+    <ScreenTimeControls state={state} run={run} busy={busy}/>
     <div className="gym-difficulty"><label htmlFor="gym-difficulty">道馆难度系数 <strong>{draft.toFixed(1)} 倍</strong></label><input id="gym-difficulty" type="range" min="0.5" max="3" step="0.1" value={draft} disabled={busy||readOnly} onChange={e=>setDraft(Number(e.target.value))}/><div className="difficulty-scale"><span>0.5 · 轻松</span><span>1.5 · 默认</span><span>3.0 · 挑战</span></div><p>同时调整道馆对手的体力和伤害。1.0 为原有难度，下一场道馆生效。</p><button className="primary" disabled={busy||readOnly||draft===difficulty} onClick={()=>void run('parent.settings',{gymDifficulty:draft})}><Save size={17}/>保存难度</button></div>
     {readOnly&&<p>锁定和难度自动跟随融融，仅供查看；追加次数与伙伴锁定只影响本测试家庭。</p>}
   </section>;

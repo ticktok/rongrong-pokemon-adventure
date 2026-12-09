@@ -18,6 +18,8 @@ import {Team} from './components/Collection';
 import BadgeCollection,{BadgeImage} from './components/BadgeCollection';
 import {BADGE_COLLECTIONS} from './game/badges';
 import Pokedex from './components/Pokedex';
+import {duration} from './components/ScreenTimeControls';
+import {useScreenClock} from './components/useScreenClock';
 import Parent from './components/Parent';
 import DailyTasks from './components/DailyTasks';
 import {prepareAudio,playEffect,stopEffects,cancelEffects} from './audio';
@@ -50,10 +52,12 @@ function GameSession({user,isCurrent}:{user:string;isCurrent:(uid:string)=>boole
   const [state,setState]=useState<PublicState|null>(null);
   const [playback,setPlayback]=useState<(Playback&{message:string;effect:string;previous:PublicState})|null>(null),[growthHistory,setGrowthHistory]=useState(false),[inspectPartner,setInspectPartner]=useState('');
   const stateRef=useRef<PublicState|null>(null),requestSequence=useRef(0),acceptedSequence=useRef(0),readBusy=useRef(false);
-  const acceptState=useCallback((next:PublicState,sequence:number)=>{
+  const [sessionId]=useState(()=>crypto.randomUUID());
+  const sampledAt=useRef(0);
+  const acceptState=useCallback((next:PublicState,sequence:number,requestStarted:number)=>{
     const old=stateRef.current;
     if(old&&(next.revision<old.revision||(next.revision===old.revision&&sequence<acceptedSequence.current)))return false;
-    stateRef.current=next;acceptedSequence.current=sequence;setState(next);return true;
+    sampledAt.current=requestStarted;stateRef.current=next;acceptedSequence.current=sequence;setState(next);return true;
   },[]);
   const playbackRef=useRef(false),presentedOperations=useRef(new Set<string>());
   playbackRef.current=!!playback;
@@ -61,7 +65,9 @@ function GameSession({user,isCurrent}:{user:string;isCurrent:(uid:string)=>boole
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[tab,setTab]=useState(pageFromHash),[effect,setEffect]=useState('');
   const [sound,setSound]=useState(localStorage.getItem('rr-sound')!=='off'),[reduced,setReduced]=useState(localStorage.getItem('rr-reduced')==='on'),[npc,setNpc]=useState<Npc|null>(null),[mapOpen,setMapOpen]=useState(false),[pending,setPending]=useState<GameCommand|null>(null),[settingsOpen,setSettingsOpen]=useState(false);
   const {transition,active:transitionActive,begin:beginEncounter,settle:settleEncounter,cancel:cancelEncounter}=useEncounterTransition(reduced);
-  const bgm=useMusic(state,tab,playback);
+  const clock=useScreenClock(state,sampledAt.current);
+  const childLocked=state?.role==='child'&&(!!state.settings.childLocked||clock.mode==='rest'||clock.mode==='sync');
+  const bgm=useMusic(childLocked?null:state,tab,playback);
   const [starter,setStarter]=useState(25);
   const busyRef=useRef(false),aliveRef=useRef(true),noticeTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   const pendingRef=useRef<GameCommand|null>(null),soundRef=useRef(sound);
@@ -73,15 +79,15 @@ function GameSession({user,isCurrent}:{user:string;isCurrent:(uid:string)=>boole
     if(stateRef.current?.role==='child'&&stateRef.current.settings.childLocked&&command.type!=='bootstrap')return;
     if(command.type==='encounter'&&stateRef.current&&!stateRef.current.battle)beginEncounter(command.operationId,stateRef.current);
     const beforePresentation=stateRef.current;
-    const sequence=++requestSequence.current;
+    const sequence=++requestSequence.current,requestStarted=performance.now();
     busyRef.current=true;setBusy(true);setError('');
     const key='rr-pending-'+user;
     if(command.type!=='bootstrap'){localStorage.setItem(key,JSON.stringify(command));setPending(command);pendingRef.current=command;}
     try{
-      const result=await request(command,user);
+      const result=await request({...command,sessionId},user);
       if(!aliveRef.current||!isCurrent(user))return;
-      if(!result.ok){if(result.state)acceptState(result.state,sequence);localStorage.removeItem(key);setPending(null);pendingRef.current=null;throw new Error(result.error??'这次操作没有完成');}
-      const accepted=!result.state||acceptState(result.state,sequence);
+      if(!result.ok){if(result.state)acceptState(result.state,sequence,requestStarted);localStorage.removeItem(key);setPending(null);pendingRef.current=null;throw new Error(result.error??'这次操作没有完成');}
+      const accepted=!result.state||acceptState(result.state,sequence,requestStarted);
       if(result.state&&accepted){
         const f=result.result?.dailyFeedback;
         setFeedback(previous=>{
@@ -91,7 +97,7 @@ function GameSession({user,isCurrent}:{user:string;isCurrent:(uid:string)=>boole
         });
       }
       if(command.type!=='bootstrap'){localStorage.removeItem(key);setPending(null);pendingRef.current=null;}
-      if(!accepted||(stateRef.current?.role==='child'&&stateRef.current.settings.childLocked))return result;
+      if(!accepted||(stateRef.current?.role==='child'&&(stateRef.current.settings.childLocked||stateRef.current.timeStatus?.mode==='rest')))return result;
       const animation=result.result?.battlePlayback;
       if(animation){setNotice('');clearTimeout(noticeTimer.current);}
       if(beforePresentation&&command.type!=='bootstrap'&&animation?.events.length&&animation.battleId===result.state?.battle?.id&&!presentedOperations.current.has(command.operationId)){
@@ -106,33 +112,49 @@ function GameSession({user,isCurrent}:{user:string;isCurrent:(uid:string)=>boole
       return result;
     }catch(e){if(aliveRef.current&&isCurrent(user))setError(e instanceof Error?e.message:'暂时连接不上，请稍后重试');}
     finally{if(aliveRef.current)settleEncounter(command.operationId);busyRef.current=false;if(aliveRef.current&&isCurrent(user))setBusy(false);}
-  },[user,isCurrent,acceptState,beginEncounter,settleEncounter,transitionActive]);
+  },[user,sessionId,isCurrent,acceptState,beginEncounter,settleEncounter,transitionActive]);
   const run:Run=useCallback((type,payload={})=>perform({type,payload,operationId:crypto.randomUUID()}),[perform]);
   useEffect(()=>{const saved=localStorage.getItem('rr-pending-'+user);if(saved){try{const restored=JSON.parse(saved) as GameCommand;setPending(restored);pendingRef.current=restored;}catch{setError('上次未完成的操作记录无法读取，请刷新云端存档');}}void run('bootstrap');},[user,run]);
-  const readState=useCallback(async()=>{
+  const queuedVisibility=useRef<boolean|null>(null);
+  const readState=useCallback(async(visible=document.visibilityState==='visible')=>{
+    queuedVisibility.current=visible;
     if(readBusy.current||!aliveRef.current||!isCurrent(user))return;
-    readBusy.current=true;const sequence=++requestSequence.current;
+    readBusy.current=true;
     try{
-      const response=await request({type:'state.read',payload:{},operationId:crypto.randomUUID()},user);
-      if(!aliveRef.current||!isCurrent(user))return;
-      if(!response.ok||!response.state)throw new Error(response.error??'暂时无法同步，请重新连接');
-      if(acceptState(response.state,sequence))setSyncError('');
+      while(queuedVisibility.current!==null&&aliveRef.current&&isCurrent(user)){
+        const foreground=queuedVisibility.current;
+        queuedVisibility.current=null;
+        const sequence=++requestSequence.current,current=stateRef.current,requestStarted=performance.now();
+        const timed=current?.role==='child'&&current.settings.dailyMinutes&&!current.settings.childLocked;
+        const response=await request({type:timed?'time.sync':'state.read',sessionId,payload:timed?{visible:foreground}:{},operationId:crypto.randomUUID()},user);
+        if(!aliveRef.current||!isCurrent(user))return;
+        if(!response.ok||!response.state)throw new Error(response.error??'暂时无法同步，请重新连接');
+        if(acceptState(response.state,sequence,requestStarted))setSyncError('');
+      }
     }catch(e){if(aliveRef.current&&isCurrent(user))setSyncError(e instanceof Error?e.message:'暂时无法同步，请重新连接');}
     finally{readBusy.current=false;}
-  },[user,isCurrent,acceptState]);
+  },[user,sessionId,isCurrent,acceptState]);
   const [syncError,setSyncError]=useState('');
+  const limited=!!state?.settings.dailyMinutes&&!state.settings.childLocked;
   useEffect(()=>{
     if(state?.role!=='child')return;
-    const refresh=()=>{if(document.visibilityState==='visible')void readState();};
+    const refresh=()=>{if(document.visibilityState==='visible')void readState(true);};
+    const visibility=()=>void readState(document.visibilityState==='visible');
+    const hide=()=>{if(limited)void readState(false);};
+    if(limited)refresh();
     const interval=setInterval(refresh,5000);
-    document.addEventListener('visibilitychange',refresh);window.addEventListener('online',refresh);window.addEventListener('focus',refresh);
-    return()=>{clearInterval(interval);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh);};
-  },[state?.role,readState]);
-  const childLocked=state?.role==='child'&&!!state.settings.childLocked;
+    document.addEventListener('visibilitychange',visibility);window.addEventListener('online',refresh);window.addEventListener('focus',refresh);
+    window.addEventListener('pagehide',hide);window.addEventListener('pageshow',refresh);
+    return()=>{clearInterval(interval);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',refresh);};
+  },[state?.role,limited,readState]);
   useEffect(()=>{
-    if(!childLocked)return;
+    if(clock.mode==='sync'&&document.visibilityState==='visible')void readState(true);
+  },[clock.mode,readState]);
+  const signOut=async()=>{if(limited&&state?.role==='child')await readState(false);await auth.signOut();};
+  useEffect(()=>{
+    if(!childLocked&&clock.mode!=='finishing')return;
     stopPronunciation();stopEffects();cancelEncounter();setPlayback(null);setFeedback(null);setNpc(null);setMapOpen(false);setSettingsOpen(false);setInspectPartner('');setGrowthHistory(false);setNotice('');clearTimeout(noticeTimer.current);
-  },[childLocked,cancelEncounter]);
+  },[childLocked,clock.mode==='finishing',cancelEncounter]);
   useEffect(()=>{const handler=()=>setTab(pageFromHash());window.addEventListener('hashchange',handler);return()=>window.removeEventListener('hashchange',handler);},[]);
   useEffect(()=>{document.documentElement.dataset.reduced=String(reduced);localStorage.setItem('rr-reduced',reduced?'on':'off');},[reduced]);
   useEffect(()=>{localStorage.setItem('rr-sound',sound?'on':'off');if(!sound)cancelEffects();},[sound]);
@@ -143,15 +165,26 @@ function GameSession({user,isCurrent}:{user:string;isCurrent:(uid:string)=>boole
   useEffect(()=>()=>stopEffects(),[]);
   const inspected=useCallback(()=>setInspectPartner(''),[]);
   const navigate=(page:string)=>{setFeedback(null);setTab(page);location.hash='/'+page;setNpc(null);};
-  if(!state)return <div className="loading-screen"><div className="pokeball"/><h2>正在取回云端存档</h2>{error&&<p className="error-text">{error}</p>}<button onClick={()=>run('bootstrap')} disabled={busy}><RefreshCw size={16}/>重新连接</button><button className="text-button" onClick={()=>auth.signOut()}>切换账号</button></div>;
-  if(childLocked)return <main className="child-rest-page"><section className="admin-panel"><Lock size={44}/><span className="eyebrow">TIME FOR A LITTLE REST</span><h1>冒险先休息一下</h1><p>家长让我们暂停一会儿。<br/>伙伴和进度都在，解锁后就能继续。</p><small>正在等待家长解锁…</small>{syncError&&<p role="alert">{syncError}</p>}<div><button className="primary" onClick={()=>void readState()}><RefreshCw size={17}/>重新连接</button><button onClick={()=>auth.signOut()}><LogOut size={17}/>退出账号</button></div></section></main>;
+  if(!state)return <div className="loading-screen"><div className="pokeball"/><h2>正在取回云端存档</h2>{error&&<p className="error-text">{error}</p>}<button onClick={()=>run('bootstrap')} disabled={busy}><RefreshCw size={16}/>重新连接</button><button className="text-button" onClick={()=>void signOut()}>切换账号</button></div>;
+  const manual=!!state.settings.childLocked;
+  if(childLocked)return <main className="child-rest-page"><section className="admin-panel"><Lock size={44}/><span className="eyebrow">TIME FOR A LITTLE REST</span><h1>{manual?'冒险先休息一下':clock.mode==='sync'?'正在核对剩余时间':'今天的使用时间到了'}</h1><p>{manual?'家长让我们暂停一会儿。':clock.mode==='sync'?'连接后会自动继续。':'今天辛苦了，伙伴和进度都在。明天或家长加时后可以继续。'}</p><small>{manual?'正在等待家长解锁…':clock.mode==='rest'?'正在等待新的使用额度…':''}</small>{syncError&&<p role="alert">{syncError}</p>}<div><button className="primary" onClick={()=>void readState()}><RefreshCw size={17}/>重新连接</button><button onClick={()=>void signOut()}><LogOut size={17}/>退出账号</button></div></section></main>;
+  const timeDisplay=clock.mode==='available'||clock.mode==='finishing'?<div className="child-time-display">
+    <span role="status">{clock.mode==='finishing'?'做完这一题或这一回合就休息 · ':clock.ms<=60000?'还剩最后 1 分钟 · ':clock.ms<=300000?'准备休息啦 · ':''}</span>
+    {clock.mode==='finishing'?'收尾剩余':'今日剩余'} {duration(clock.ms)}
+  </div>:null;
+  if(clock.mode==='finishing')return <main className="time-finish">{timeDisplay}
+    {state.question?<Quiz question={state.question} feedback={null} pending={!!pending} dismiss={()=>{}} run={run} busy={busy} sound={sound} error={error} retry={()=>void (pending?perform(pending):readState())}/>
+      :state.battle&&<Battle state={state} run={run} busy={busy||!!pending} playback={null} reduced={reduced} sound={sound} onPlaybackDone={()=>{}} finishing/>}
+    {pending&&!state.question&&<button onClick={()=>void perform(pending)}>重试未完成操作</button>}
+  </main>;
   const presentationState=playback?.previous??state;
   const region=REGIONS.find(r=>r.id===state.position.regionId)!,goal=state.daily.goal??10,nav=[['adventure','去冒险',Compass],['partners','我的伙伴',Heart],['pokedex','发现图鉴',BookOpen],['learning','学习手册',NotebookPen],['collection','我的收藏',ShieldCheck]] as const;
   const renderTasks=()=> <DailyTasks state={state} run={run} busy={busy||!!pending||!!playback}/>;
   return <div className="app-shell">
     <header className="topbar"><button className="brand" onClick={()=>navigate('adventure')}><img src={import.meta.env.BASE_URL+'icon.svg'} alt=""/><span>融融的宝可梦<span>英语冒险手册</span></span></button><nav aria-label="主导航">{nav.map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>navigate(id)}><Icon size={18}/>{label}</button>)}</nav><div className="header-tools"><span className="cloud-state" title={'云端存档版本 '+state.revision}>{busy?<LoaderCircle className="spin" size={15}/>:<Cloud size={15}/>}<span>{busy?'保存中':pending?'待重试':'已同步'}</span></span><button className="icon-button" aria-label="设置" onClick={()=>setSettingsOpen(!settingsOpen)}><Settings2 size={19}/></button>{state.role==='parent'&&<button className={'parent-link '+(tab==='parent'?'active':'')} onClick={()=>navigate('parent')}><ShieldCheck size={17}/>家长</button>}</div></header>
+    {timeDisplay}
     {state.contentMode==='follow'&&<div className="trial-banner" role="note"><ShieldCheck size={17}/><strong>测试账号 · 进度独立</strong><span>内容与规则自动跟随融融</span></div>}
-    {settingsOpen&&<div className="settings-popover"><h3>冒险偏好</h3><label><span>游戏提示音</span><input type="checkbox" checked={sound} onChange={e=>setSound(e.target.checked)}/></label><label><span>背景音乐</span><input type="checkbox" checked={bgm.enabled} onChange={e=>{bgm.setEnabled(e.target.checked);}}/></label><label className="music-volume"><span>音乐音量 {Math.round(bgm.volume*100)}%</span><input aria-label="音乐音量" type="range" min="0" max="100" step="5" value={Math.round(bgm.volume*100)} disabled={!bgm.enabled} onChange={e=>bgm.setVolume(Number(e.target.value)/100)}/></label><label><span>减少动画</span><input type="checkbox" checked={reduced} onChange={e=>setReduced(e.target.checked)}/></label><button className="text-button" onClick={()=>{void auth.signOut();setSettingsOpen(false);}}><LogOut size={17}/>退出账号</button></div>}
+    {settingsOpen&&<div className="settings-popover"><h3>冒险偏好</h3><label><span>游戏提示音</span><input type="checkbox" checked={sound} onChange={e=>setSound(e.target.checked)}/></label><label><span>背景音乐</span><input type="checkbox" checked={bgm.enabled} onChange={e=>{bgm.setEnabled(e.target.checked);}}/></label><label className="music-volume"><span>音乐音量 {Math.round(bgm.volume*100)}%</span><input aria-label="音乐音量" type="range" min="0" max="100" step="5" value={Math.round(bgm.volume*100)} disabled={!bgm.enabled} onChange={e=>bgm.setVolume(Number(e.target.value)/100)}/></label><label><span>减少动画</span><input type="checkbox" checked={reduced} onChange={e=>setReduced(e.target.checked)}/></label><button className="text-button" onClick={()=>{void signOut();setSettingsOpen(false);}}><LogOut size={17}/>退出账号</button></div>}
     {error&&<div className="connection-banner" role="alert"><span>{error}</span><button disabled={busy} onClick={()=>pending?perform(pending):run('bootstrap')}><RefreshCw size={16}/>重试</button><button className="icon-button" aria-label="关闭提示" onClick={()=>setError('')}><X size={16}/></button></div>}
     {pending&&!error&&!busy&&<div className="connection-banner"><span>上次有一项操作尚未收到结果，重试后会核对云端记录。</span><button onClick={()=>perform(pending)}>重试未完成操作</button></div>}
     {!state.started&&!(tab==='parent'&&state.role==='parent')?<main className="starter-page"><span className="eyebrow">A NEW ADVENTURE BEGINS</span><h1>{state.nickname}，选一位伙伴吧！</h1><p>从今天起，你们一起学单词，一起认识更大的世界。</p><div className="starter-grid">{[1,4,7,25].map(id=><button className={'starter-card '+(starter===id?'selected':'')} key={id} onClick={()=>setStarter(id)}><TypeIcons types={pokemon(id).types} size={32} className="starter-types"/><img src={asset('art',id)} alt={pokemon(id).name}/><h2>{pokemon(id).name}</h2><p>{id===1?'稳稳地，陪你一点点长大':id===4?'带着小火苗，一起勇敢出发':id===7?'认真练习，也别忘了开心': '把每天的努力，变成闪亮电光'}</p><span className="choose-indicator">{starter===id?<Check size={20}/>:<Heart size={18}/>}</span></button>)}</div><button className="primary starter-confirm" disabled={busy} onClick={()=>run('starter',{speciesId:starter})}>就决定是你了，{pokemon(starter).name}！<ArrowRight size={20}/></button>{state.role==='parent'&&<button className="text-button" onClick={()=>navigate('parent')}>先去家长空间</button>}</main>:<>

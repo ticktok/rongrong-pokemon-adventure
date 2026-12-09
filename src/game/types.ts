@@ -25,10 +25,25 @@ export interface Checkin { date:string; taskIds:string[]; status:'pending'|'part
 export interface MemoryCard { due:string; stability:number; difficulty:number; elapsed_days:number; scheduled_days:number; learning_steps:number; reps:number; lapses:number; state:0|1|2|3; last_review?:string }
 export interface Mastery { correct:number; wrong:number; due:string; stage:number; reviewStarted?:string; lastAnsweredOn?:string; fsrs?:{algorithm:'fsrs-6'; card:MemoryCard; scheduledOn:string; lastRating:'good'|'again'} }
 export interface Daily { wildSpecies?:number[]; extraEncounters?:number; extraEncountersUsed?:number; gymExtrasUsed?:number; gymExtraStarts?:number; baseExpUsed?:number; date:string; questions:number; correct:number; completedIds:string[]; encounters:number; expGranted:number; practiceFinished:boolean; goal?:number; gymStarts?:number; newWordCount?:number }
-export interface Settings { adventureDays?:number[]; gymLimit?:number; ballLimit?:number; childLocked?:boolean; gymDifficulty?:number; baseExp:number; dailyCap:number; captureLimit:number; attackBonus:number; comboBonus:number; catchBonus:number; fastMultiplier:number; fastDeadline:string; streakBonus:number; englishPerQuestion:number; sealDays:number; maxWordLevel:number; weekdayPassDate:string; tasks:{id:string;name:string;active:boolean}[] }
+export interface Settings { dailyMinutes?:number; adventureDays?:number[]; gymLimit?:number; ballLimit?:number; childLocked?:boolean; gymDifficulty?:number; baseExp:number; dailyCap:number; captureLimit:number; attackBonus:number; comboBonus:number; catchBonus:number; fastMultiplier:number; fastDeadline:string; streakBonus:number; englishPerQuestion:number; sealDays:number; maxWordLevel:number; weekdayPassDate:string; tasks:{id:string;name:string;active:boolean}[] }
 export interface AdventureAccess { regionOpen:boolean; regionOpensOn?:string; regionReason:string; gymAvailable:boolean; gymEligibleOn?:string; gymReason:string }
 export interface GymProgress { initializedOn:string; firstWins:Record<string,string>; legacyOpenRegions:string[] }
+export interface ScreenTimeDay {
+  date:string;
+  usedMs:number;
+  extraMinutes:number;
+  accountedAt:number;
+  sessions:Record<string,number>;
+  grace?:{until:number;questionId?:string;battleId?:string;turn?:number};
+  // Range of revisions containing only foreground-time updates.
+  syncRevisions?:{from:number;to:number};
+}
+export interface ScreenTimeStatus {
+  usedMs:number; extraMinutes:number; remainingMs:number; graceMs:number; leaseMs:number;
+  mode:'unlimited'|'available'|'finishing'|'rest';
+}
 export interface GameState {
+  screenTime?:ScreenTimeDay;
   growth?:GrowthHistory;
   boxes?:PartnerBox[];
   discoveries?:string[];
@@ -41,7 +56,8 @@ export interface GameState {
   position:{regionId:string;x:number;y:number}; battle:Battle|null; question:Question|null; daily:Daily; checkins:Checkin[]; mastery:Record<string,Mastery>;
   carry:number; carryTargets:string[]; carryByPartner?:Record<string,number>; unallocatedExp?:number; streakRewardsSettled?:number; settings:Settings; npcs:Npc[]; customWords:Word[]; disabledWordIds:string[]; npcCompleted:string[]; events:{date:string;message:string}[];
 }
-export interface PublicState extends Omit<GameState,'question'|'customWords'|'disabledWordIds'|'realName'|'recentWordIds'> {
+export interface PublicState extends Omit<GameState,'screenTime'|'question'|'customWords'|'disabledWordIds'|'realName'|'recentWordIds'> {
+  timeStatus?:ScreenTimeStatus;
   contentMode?:'own'|'follow';
   adventureAccess:Record<string,AdventureAccess>; encounterRemaining:number; gymRemaining:number;
   question:PublicQuestion|null; realName?:string; words?:Word[]; reviewWords:(Pick<Word,'id'|'word'|'meaning'>&{reviewable?:boolean})[]; reviewCount:number; claimableExp:number; wordCount:number; role:Role; revision:number; canBattle:boolean; today:string;
@@ -49,4 +65,4 @@ export interface PublicState extends Omit<GameState,'question'|'customWords'|'di
 export interface DailyFeedback { questionId:string; word:string; explanation:string; example:string; completed:number; correct:number; date:string; goal?:number; rewardMessage?:string }
 export interface ActionResult { message:string; effect?:'correct'|'wrong'|'attack'|'catch'|'win'|'lose'|'level'|'evolve'|'approve'|'gift'; dailyFeedback?:DailyFeedback; battlePlayback?:BattlePlayback }
 export interface ApiResponse { ok:boolean; state?:PublicState; result?:ActionResult; error?:string; export?:GameState }
-export interface GameCommand { type:string; operationId:string; payload:Record<string,unknown>; expectedUid?:string }
+export interface GameCommand { type:string; operationId:string; payload:Record<string,unknown>; expectedUid?:string; sessionId?:string }
