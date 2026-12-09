@@ -1,4 +1,5 @@
 // Synthetic dual-session checks: no CloudBase credentials or real saves.
+import {checkScreenTime} from './screen-time-checks.mjs';
 import {checkBoxEvolution,checkForest,checkLockCards,populateForest} from './adventure-experience-checks.mjs';
 import {chromium,webkit,expect} from '@playwright/test';
 import {build} from 'esbuild';
@@ -23,7 +24,7 @@ if(!get())prepare();
 const db={async one(table,_columns,filters){if(table==='rr_members')return {family_id:'synthetic',role:filters.uid};if(table==='rr_saves')return get();const r=JSON.parse(localStorage.getItem('controls-operations'))[filters.operation_id];return r?{result:r}:null;},async rpc(_name,p){const row=get();if(row.revision!==p.p_revision)throw new PgError('REVISION_CONFLICT','40001');const next={state:p.p_state,revision:row.revision+1};save(next);const ops=JSON.parse(localStorage.getItem('controls-operations'));ops[p.p_operation]=p.p_result;localStorage.setItem('controls-operations',JSON.stringify(ops));return {...next,result:p.p_result};}};
 window.__controls={get,prepare,flags};
 export const auth={getSession:async()=>({data:{session:{user:{id:role}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>{}};
-export async function request(command){if(flags.offline)throw new Error('网络断开了');const response=await gameCommand(command,role,db,rt);if(command.type!=='state.read'&&command.type!=='bootstrap'){if(flags.loseResponse){flags.loseResponse=false;throw new Error('模拟响应丢失');}if(flags.delayResponse){const delay=flags.delayResponse;flags.delayResponse=0;await new Promise(r=>setTimeout(r,delay));}}return response;}
+export async function request(command){if(flags.offline)throw new Error('网络断开了');const response=await gameCommand(command,role,db,{...rt,now:new Date(+rt.now+Number(localStorage.getItem('controls-clock')||0))});if(command.type!=='state.read'&&command.type!=='bootstrap'){if(flags.loseResponse){flags.loseResponse=false;throw new Error('模拟响应丢失');}if(flags.delayResponse){const delay=flags.delayResponse;flags.delayResponse=0;await new Promise(r=>setTimeout(r,delay));}}return response;}
 export const asset=(kind,id)=>'/assets/pokemon/'+kind+'/'+id+'.png';export const saveFile=()=>{};export const dueWords=s=>s.reviewCount;
 `},bundle:true,write:false,platform:'browser',format:'esm'});
 const useWebkit=process.env.TEST_BROWSER==='webkit';const browser=await(useWebkit?webkit:chromium).launch(useWebkit?{headless:true}:{channel:'chrome',headless:true});
@@ -79,5 +80,15 @@ try{
  await child.evaluate(()=>{const row=window.__controls.get();row.state.caught.push(...row.state.daily.wildSpecies);localStorage.setItem('controls-fixture',JSON.stringify(row));});
  await child.reload();await expect(child.locator('.wild-exhausted')).toContainText(/已经收齐.*剩余 3 次.*可以去/);
  pass('Tablet keyboard and turn input reaches Koga, duplicate partner search and replacement select the correct ID, and lost evolution response retries once.');
+ await child.evaluate(()=>window.__controls.prepare());
+ await child.goto(base+'?role=child&scenario=clock#/learning');await child.locator('.quiz-options').waitFor();
+ await parent.reload();await parent.getByRole('button',{name:'家庭规则',exact:true}).click();
+ await checkScreenTime(parent,child,row,async()=>{
+   for(const offset of [15000,30000,45000,60000]){
+     await child.evaluate(offset=>{localStorage.setItem('controls-clock',String(offset));window.dispatchEvent(new Event('focus'));},offset);
+     await expect.poll(async()=>(await row()).state.screenTime?.usedMs).toBe(offset);
+   }
+ });
+ pass('Child finishes the same question across reload, rests, and resumes after a parent grants time on a narrow screen.');
  assert.deepEqual(errors,[]);
 }finally{await writeFile('artifacts/parent-controls-ui-'+(useWebkit?'webkit':'chrome')+'.json',JSON.stringify({checks,errors},null,2));await browser.close();}

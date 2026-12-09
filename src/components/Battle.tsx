@@ -10,7 +10,7 @@ import './Battle.css';
 import CaptureFx,{CaptureStars} from './CaptureFx';
 import {captureHidden} from '../game/presentation';
 import {TypeIcon} from './TypeIcon';
-export default function Battle({state,run,busy,playback,reduced,sound,onPlaybackDone}:{state:PublicState;run:Run;busy:boolean;playback:Playback|null;reduced:boolean;sound:boolean;onPlaybackDone:()=>void}){
+export default function Battle({state,run,busy,playback,reduced,sound,onPlaybackDone,finishing=false}:{finishing?:boolean;state:PublicState;run:Run;busy:boolean;playback:Playback|null;reduced:boolean;sound:boolean;onPlaybackDone:()=>void}){
   const step=useBattlePlayback(playback,reduced,sound,onPlaybackDone);
   const b=step?.frame.battle??state.battle!,p=state.partners.find(p=>p.id===b.playerId)!,enemy=pokemon(b.enemy),own=pokemon(step?.frame.playerSpecies??p.speciesId),ownLevel=step?.frame.playerLevel??p.level,r=REGIONS.find(r=>r.id===b.regionId)!;
   const event=step?.event,attack=event?.kind==='attack'?event:null,move=attack?MOVES.find(m=>m.id===attack.moveId):null;
@@ -22,7 +22,7 @@ export default function Battle({state,run,busy,playback,reduced,sound,onPlayback
   const resolveCapture=(choice:'keep'|'experience')=>run('battle.resolveCapture',{battleId:b.id,choice});
   const caption=attack?pokemon(attack.side==='own'?attack.before.playerSpecies:attack.before.battle.enemy).name+' · '+move?.name:event?.kind==='capture'&&!step?.impact?'精灵球正在努力…':event?.kind!=='attack'?event?.message:'';
   return <section className={'battle-panel '+(b.status==='caught'?'capture-success':'')}>
-    <div className="battle-top"><button className="text-button" disabled={locked||!!recipient} onClick={()=>run('battle.leave')}><ArrowLeft size={17}/>{done?'回到地图':'结束本次冒险'}</button>{playback?<button className="skip-battle" onClick={onPlaybackDone}>跳过动画</button>:<span>{b.kind==='gym'?r.leader+'的道馆':'野外相遇'} · 第 {b.turn} 回合</span>}</div>
+    <div className="battle-top"><button className="text-button" disabled={finishing||locked||!!recipient} onClick={()=>run('battle.leave')}><ArrowLeft size={17}/>{done?'回到地图':'结束本次冒险'}</button>{playback?<button className="skip-battle" onClick={onPlaybackDone}>跳过动画</button>:<span>{b.kind==='gym'?r.leader+'的道馆':'野外相遇'} · 第 {b.turn} 回合</span>}</div>
     <div className={'battle-stage biome-'+r.biome}>
       <div className="battle-cloud cloud-a"/><div className="battle-cloud cloud-b"/>
       <div className="fighter-info enemy-info"><div><b>{enemy.name}</b><span>Lv.{b.enemyLevel}</span></div><div className="hp-line"><small>HP</small><i><span style={{width:100*b.enemyHp/b.enemyMaxHp+'%'}}/></i></div><small>{b.enemyHp} / {b.enemyMaxHp}</small></div>

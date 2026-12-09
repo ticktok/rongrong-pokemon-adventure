@@ -97,7 +97,7 @@ export function canBattle(s:GameState,day:string){const weekday=new Date(day+'T0
   return (s.settings.adventureDays??[6,0]).includes(weekday)||s.settings.weekdayPassDate===day;}
 export function publicState(s:GameState,role:Role,revision:number,now:Date):PublicState {
   s=structuredClone(s);s.settings.childLocked??=false;s.settings.gymDifficulty??=1.5;initializeBoxes(s);initializeGymProgress(s,dayOf(now));
-  const {question,customWords:_,disabledWordIds:__,recentWordIds:___recent,realName,...rest}=structuredClone(s);
+  const {screenTime:_time,question,customWords:_,disabledWordIds:__,recentWordIds:___recent,realName,...rest}=structuredClone(s);
   let publicQuestion:PublicState['question']=null;
   if(question){
     const {correctOptionId:___,wordId:____,learningPool:_____,explanation,word,example,...safe}=question;

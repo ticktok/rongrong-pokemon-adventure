@@ -73,3 +73,16 @@ html[data-reduced=true] *,html[data-reduced=true] *:before,html[data-reduced=tru
 .adventure-admin [id] {scroll-margin-top:90px}
 
 .wild-exhausted {position:absolute;z-index:2;top:4rem;left:1rem;right:1rem;margin:auto;width:fit-content;max-width:90%;padding:.55rem .9rem;border-radius:12px;background:#fff9e9;color:#29483d;pointer-events:none}
+
+.screen-time-settings {border-block:1px solid #d8e4dc;margin:1rem 0;padding:1rem 0;color:#263f36}
+.screen-time-settings h3 {margin:0 0 .75rem}
+.screen-time-settings fieldset {border:0;padding:0;margin:0;display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;min-width:0}
+.screen-time-settings legend {font-weight:700;margin-bottom:.5rem}
+.screen-time-settings label {display:inline-flex;align-items:center;gap:.4rem}
+.screen-time-settings input[type=number] {width:5.2rem}
+.screen-time-settings p {font-size:.9rem}
+.time-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.5rem}
+.time-metrics dt {font-size:.85rem}
+.time-metrics dd {font-weight:bold;margin:.25rem 0}
+.child-time-display {position:fixed;bottom:max(.6rem,env(safe-area-inset-bottom));right:.6rem;z-index:1200;background:#203e35;color:white;border-radius:.7rem;padding:.4rem .8rem;font-size:.85rem;pointer-events:none}
+.time-finish {max-width:56rem;margin:2rem auto;padding:1rem}

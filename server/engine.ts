@@ -329,7 +329,14 @@ export function execute(input:GameState,cmd:GameCommand,role:Role,rt:Runtime):{s
       s.daily.gymExtraStarts=(s.daily.gymExtraStarts??0)+1;
       result={message:'今天已增加一次道馆挑战机会'};break;
     }
+    case 'parent.time.grant':{
+      if(!s.settings.dailyMinutes)throw new Error('请先开启每日限时');
+      if(p.date!==day)throw new Error('日期已变，请刷新后为今天加时');
+      const minutes=integer(p,'minutes',1,1440);
+      result={message:'今天已增加 '+minutes+' 分钟'};break;
+    }
     case 'parent.settings':{
+      if('dailyMinutes' in p)s.settings.dailyMinutes=integer(p,'dailyMinutes',0,1440);
       if('adventureDays' in p){
         const days=p.adventureDays;
         if(!Array.isArray(days)||days.length>7||days.some(d=>!Number.isInteger(d)||d<0||d>6)||new Set(days).size!==days.length)throw new Error('请选择有效的每周开放日');
