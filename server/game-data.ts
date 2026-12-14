@@ -49,8 +49,9 @@ const ambiguousGroups=[
   ['look','see','watch'],['good','nice'],['home','house'],['hat','cap'],['coat','jacket'],['cup','glasses'],['blue','sad'],
   ['plane','airplane'],['gift','present'],['pants','trousers'],['sea','ocean'],['rock','stone'],['stream','river'],
   ['bag','backpack'],['bed','cot'],['chair','seat','bench'],['pot','pan'],['noodles','pasta'],['paint','draw'],
+  ['jump','hop','leap'],['boat','ship'],['scary','spooky'],['wake','awake'],['pond','lake'],['hold','hug'],
   ['cat','kitten'],['pig','piglet'],['duck','duckling'],['chicken','chick'],['sheep','lamb'],['cow','bull'],
-  ...['cat','dog','bird','fish','rabbit','duck','chicken','cow','horse','sheep','pig','goat','mouse','lion','tiger','elephant','monkey','panda','bear','giraffe','zebra','snake','frog','turtle','butterfly','bull','goose','wolf','ostrich','dinosaur','insect','crocodile','beetle','parrot','bee','lamb','koala','whale','chick','piglet','kitten','duckling','hamster','peacock'].map(word=>['animal',word]),
+  ...['cat','dog','bird','fish','rabbit','duck','chicken','cow','horse','sheep','pig','goat','mouse','lion','tiger','elephant','monkey','panda','bear','giraffe','zebra','snake','frog','turtle','butterfly','bull','goose','wolf','ostrich','dinosaur','insect','crocodile','beetle','parrot','bee','lamb','koala','whale','chick','piglet','kitten','duckling','hamster','peacock','deer','squirrel','raccoon'].map(word=>['animal',word]),
   ...['bee','beetle','butterfly'].map(word=>['insect',word]),
   ...['chicken','chick','duck','duckling','goose','ostrich','parrot','peacock'].map(word=>['bird',word]),
 ];
