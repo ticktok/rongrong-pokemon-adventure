@@ -11,7 +11,7 @@ const backupFile='private/backups/learning-qa-'+randomUUID()+'.json.gz';await wr
 const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1024,height:768}});page.setDefaultTimeout(60000);const errors=[],checks=[];page.on('pageerror',e=>errors.push(e.message));
 const base=process.env.TEST_URL??JSON.parse(await readFile('deployment.json')).url;
 const vocabularyRun=process.env.VOCABULARY_QA==='1';
-const vocabularyWords=['red','apple','ice cream','back cover','front cover','scissors','kitten','indigo','toothbrush','plum'];
+const vocabularyWords=['back cover','plain','rock','smell','deer','squirrel','frost','Halloween','hop','ship'];
 async function current(){return store.currentFamily(families.qa);}
 async function answer(correct=true){await page.locator('.quiz-options button').first().waitFor();await page.waitForFunction(()=>!document.querySelector('.quiz-options button')?.disabled);const q=(await current()).state.question;assert(q);await page.locator('.quiz-options button').nth(q.options.findIndex(o=>(o.id===q.correctOptionId)===correct)).click();}
 try{
@@ -37,8 +37,11 @@ try{
  assert(played);checks.push('Chrome plays a same-origin standard recording from a real user click.');
  if(vocabularyRun){
   const learned=await page.locator('.word-chips .english').allTextContents();assert.deepEqual(learned.map(w=>w.trim()).sort(),[...vocabularyWords].sort());
-  const phrase=page.getByRole('button',{name:'听单词 back cover',exact:true});await phrase.click();await phrase.getByText('正在播放',{exact:true}).waitFor();
-  checks.push('All ten selected old/new words and phrases reached real questions; synthetic phrase audio played.');
+  for(const word of ['back cover','deer','squirrel','Halloween']){
+   const button=page.getByRole('button',{name:'听单词 '+word,exact:true});
+   await button.click();await button.getByText('正在播放',{exact:true}).waitFor();
+  }
+  checks.push('Ten selected terms reached real questions. A phrase and three new words played, including Halloween.');
  }
  assert.deepEqual(errors,[]);checks.forEach(x=>console.log('PASS',x));
 }finally{

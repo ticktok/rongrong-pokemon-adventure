@@ -2754,10 +2754,10 @@
   {
     "id": "word-13-45",
     "word": "rock",
-    "meaning": "岩石",
+    "meaning": "岩石；轻轻摇晃",
     "topic": "大自然",
     "level": 1,
-    "example": "The rock is hard."
+    "example": "The rock is hard. I rock the baby to sleep."
   },
   {
     "id": "word-13-46",
@@ -3042,10 +3042,10 @@
   {
     "id": "word-13-81",
     "word": "plain",
-    "meaning": "平原",
+    "meaning": "平原；朴素的",
     "topic": "大自然",
     "level": 1,
-    "example": "Zebras live on the plain."
+    "example": "Zebras live on the plain. I wear a plain shirt."
   },
   {
     "id": "word-13-82",
@@ -3586,10 +3586,10 @@
   {
     "id": "word-14-30",
     "word": "smell",
-    "meaning": "闻",
+    "meaning": "闻；闻起来",
     "topic": "一起行动",
     "level": 1,
-    "example": "Smell the flower."
+    "example": "Smell the flower. The cake smells sweet."
   },
   {
     "id": "word-14-31",
@@ -3646,5 +3646,389 @@
     "topic": "家人与朋友",
     "level": 1,
     "example": "We have a birthday party."
+  },
+  {
+    "id": "word-15-1",
+    "word": "deer",
+    "meaning": "鹿",
+    "topic": "动物朋友",
+    "level": 1,
+    "example": "A deer runs through the forest."
+  },
+  {
+    "id": "word-15-2",
+    "word": "squirrel",
+    "meaning": "松鼠",
+    "topic": "动物朋友",
+    "level": 1,
+    "example": "The squirrel has a big tail."
+  },
+  {
+    "id": "word-15-3",
+    "word": "raccoon",
+    "meaning": "浣熊",
+    "topic": "动物朋友",
+    "level": 1,
+    "example": "The raccoon has a striped tail."
+  },
+  {
+    "id": "word-15-4",
+    "word": "mushroom",
+    "meaning": "蘑菇",
+    "topic": "大自然",
+    "level": 1,
+    "example": "A mushroom grows under the tree."
+  },
+  {
+    "id": "word-15-5",
+    "word": "pond",
+    "meaning": "池塘",
+    "topic": "大自然",
+    "level": 1,
+    "example": "A frog jumps into the pond."
+  },
+  {
+    "id": "word-15-6",
+    "word": "hay",
+    "meaning": "干草",
+    "topic": "大自然",
+    "level": 1,
+    "example": "The horse eats hay."
+  },
+  {
+    "id": "word-15-7",
+    "word": "starry",
+    "meaning": "布满星星的",
+    "topic": "大自然",
+    "level": 1,
+    "example": "Look at the starry sky."
+  },
+  {
+    "id": "word-15-8",
+    "word": "stormy",
+    "meaning": "有暴风雨的",
+    "topic": "大自然",
+    "level": 1,
+    "example": "We stay home on stormy days."
+  },
+  {
+    "id": "word-15-9",
+    "word": "ice",
+    "meaning": "冰",
+    "topic": "大自然",
+    "level": 1,
+    "example": "The ice melts in the sun."
+  },
+  {
+    "id": "word-15-10",
+    "word": "oval",
+    "meaning": "椭圆形",
+    "topic": "数字与形状",
+    "level": 1,
+    "example": "Draw an oval around the egg."
+  },
+  {
+    "id": "word-15-11",
+    "word": "spiral",
+    "meaning": "螺旋形",
+    "topic": "数字与形状",
+    "level": 1,
+    "example": "I draw a spiral on the sand."
+  },
+  {
+    "id": "word-15-12",
+    "word": "hop",
+    "meaning": "单脚跳",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "I can hop on one foot."
+  },
+  {
+    "id": "word-15-13",
+    "word": "bend",
+    "meaning": "弯曲",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "Bend your knees."
+  },
+  {
+    "id": "word-15-14",
+    "word": "prance",
+    "meaning": "高抬腿轻快地走",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "The horses prance across the grass."
+  },
+  {
+    "id": "word-15-15",
+    "word": "leap",
+    "meaning": "跃过；跳跃",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "I can leap over the log."
+  },
+  {
+    "id": "word-15-16",
+    "word": "spin",
+    "meaning": "旋转",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "Watch the top spin."
+  },
+  {
+    "id": "word-15-17",
+    "word": "chew",
+    "meaning": "咀嚼",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "Chew your food slowly."
+  },
+  {
+    "id": "word-15-18",
+    "word": "climb",
+    "meaning": "攀爬",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "I can climb a tree."
+  },
+  {
+    "id": "word-15-19",
+    "word": "hide",
+    "meaning": "躲藏",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "I hide behind the door."
+  },
+  {
+    "id": "word-15-20",
+    "word": "hold",
+    "meaning": "拿着；握住",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "Hold my hand."
+  },
+  {
+    "id": "word-15-21",
+    "word": "meet",
+    "meaning": "见面；遇见",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "I meet my friends at school."
+  },
+  {
+    "id": "word-15-22",
+    "word": "bake",
+    "meaning": "烘烤",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "We bake cookies together."
+  },
+  {
+    "id": "word-15-23",
+    "word": "frost",
+    "meaning": "给蛋糕涂糖霜",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "I frost the cake with Mom."
+  },
+  {
+    "id": "word-15-24",
+    "word": "pour",
+    "meaning": "倒出",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "Pour the milk into the cup."
+  },
+  {
+    "id": "word-15-25",
+    "word": "serve",
+    "meaning": "端上食物",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "We serve lunch at noon."
+  },
+  {
+    "id": "word-15-26",
+    "word": "shop",
+    "meaning": "购物",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "We shop for fruit."
+  },
+  {
+    "id": "word-15-27",
+    "word": "wait",
+    "meaning": "等待",
+    "topic": "一起行动",
+    "level": 1,
+    "example": "Please wait for me."
+  },
+  {
+    "id": "word-15-28",
+    "word": "barn",
+    "meaning": "谷仓；牲畜棚",
+    "topic": "温暖的家",
+    "level": 1,
+    "example": "The horse is in the barn."
+  },
+  {
+    "id": "word-15-29",
+    "word": "bucket",
+    "meaning": "水桶",
+    "topic": "衣服与物品",
+    "level": 1,
+    "example": "I fill the bucket with water."
+  },
+  {
+    "id": "word-15-30",
+    "word": "rope",
+    "meaning": "绳子",
+    "topic": "衣服与物品",
+    "level": 1,
+    "example": "Pull the rope."
+  },
+  {
+    "id": "word-15-31",
+    "word": "sail",
+    "meaning": "船帆",
+    "topic": "衣服与物品",
+    "level": 1,
+    "example": "The wind fills the sail."
+  },
+  {
+    "id": "word-15-32",
+    "word": "ship",
+    "meaning": "大船；轮船",
+    "topic": "衣服与物品",
+    "level": 1,
+    "example": "A big ship crosses the sea."
+  },
+  {
+    "id": "word-15-33",
+    "word": "picture",
+    "meaning": "图画；照片",
+    "topic": "衣服与物品",
+    "level": 1,
+    "example": "I draw a picture of my cat."
+  },
+  {
+    "id": "word-15-34",
+    "word": "pumpkin",
+    "meaning": "南瓜",
+    "topic": "美味食物",
+    "level": 1,
+    "example": "This pumpkin is orange."
+  },
+  {
+    "id": "word-15-35",
+    "word": "gold",
+    "meaning": "金色；黄金",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "The crown is made of gold."
+  },
+  {
+    "id": "word-15-36",
+    "word": "awake",
+    "meaning": "醒着的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "The baby is awake."
+  },
+  {
+    "id": "word-15-37",
+    "word": "messy",
+    "meaning": "凌乱的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "My room is messy."
+  },
+  {
+    "id": "word-15-38",
+    "word": "smart",
+    "meaning": "聪明的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "Our smart dog can open the door."
+  },
+  {
+    "id": "word-15-39",
+    "word": "sneaky",
+    "meaning": "偷偷摸摸的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "A sneaky cat takes my fish."
+  },
+  {
+    "id": "word-15-40",
+    "word": "dirty",
+    "meaning": "脏的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "My shoes are dirty."
+  },
+  {
+    "id": "word-15-41",
+    "word": "sour",
+    "meaning": "酸的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "This lemon is sour."
+  },
+  {
+    "id": "word-15-42",
+    "word": "sweet",
+    "meaning": "甜的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "The grapes are sweet."
+  },
+  {
+    "id": "word-15-43",
+    "word": "fancy",
+    "meaning": "花哨的；华丽的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "She wears a fancy dress."
+  },
+  {
+    "id": "word-15-44",
+    "word": "silly",
+    "meaning": "傻乎乎的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "We make silly faces."
+  },
+  {
+    "id": "word-15-45",
+    "word": "spooky",
+    "meaning": "阴森吓人的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "The old house looks spooky."
+  },
+  {
+    "id": "word-15-46",
+    "word": "safe",
+    "meaning": "安全的",
+    "topic": "颜色与感受",
+    "level": 1,
+    "example": "I feel safe at home."
+  },
+  {
+    "id": "word-15-47",
+    "word": "class",
+    "meaning": "班级；课",
+    "topic": "快乐校园",
+    "level": 1,
+    "example": "Our class has ten children."
+  },
+  {
+    "id": "word-15-48",
+    "word": "Halloween",
+    "meaning": "万圣节前夜",
+    "topic": "家人与朋友",
+    "level": 1,
+    "example": "We wear costumes on Halloween."
   }
 ]
